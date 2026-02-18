@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Picker</title>
+<style>
+  body{margin:0;background:#0b1220;color:#e6eef8;font:16px/1.6 system-ui;display:grid;place-items:center;min-height:100vh}
+  .card{background:#121a2b;border:1px solid #1e2a44;border-radius:16px;padding:20px;width:min(480px,90vw)}
+  input[type=color]{width:100%;height:80px;border:none;border-radius:12px;margin:10px 0}
+  .swatch{height:120px;border-radius:12px;border:1px solid #1e2a44;display:flex;align-items:center;justify-content:center}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row input{flex:1;border-radius:10px;border:1px solid #1e2a44;background:#0f1729;color:#fff;padding:8px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎨 Color Picker</h1>
+  <input id="picker" type="color" value="#1d74e4">
+  <div class="row">
+    <input id="hex"  placeholder="#RRGGBB">
+    <input id="rgb"  placeholder="rgb(29,116,228)">
+    <input id="hsl"  placeholder="hsl(214,78%,50%)">
+  </div>
+  <div class="swatch" id="swatch">#1d74e4</div>
+</div>
+<script>
+const p = document.getElementById('picker'), hex = document.getElementById('hex');
+const rgb = document.getElementById('rgb'), hsl = document.getElementById('hsl'), sw = document.getElementById('swatch');
+const clamp=n=>Math.max(0,Math.min(255,n|0));
+function hexToRgb(h){const m=h.match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i); if(!m) return null; return [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)];}
+function rgbToHex([r,g,b]){return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function rgbToHsl([r,g,b]){r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b);let h,s,l=(max+min)/2;if(max===min){h=s=0}else{const d=max-min;s=l>0.5?d/(2-max-min):d/(max+min);switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;}h/=6}return [Math.round(360*h),Math.round(s*100),Math.round(l*100)];}
+function hslToRgb([h,s,l]){h/=360;s/=100;l/=100;const C=(1-Math.abs(2*l-1))*s;const X=C*(1-Math.abs((h/60)%2-1));const m=l-C/2;let r=0,g=0,b=0;
+if(0<=h&&h<60){r=C;g=X}else if(60<=h&&h<120){r=X;g=C}else if(120<=h&&h<180){g=C;b=X}else if(180<=h&&h<240){g=X;b=C}else if(240<=h&&h<300){r=X;b=C}else{r=C;b=X}
+return [Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];}
+function updateUI(colorHex){
+  const rgbArr=hexToRgb(colorHex); const [h,s,l]=rgbToHsl(rgbArr);
+  hex.value=colorHex; rgb.value=`rgb(${rgbArr.join(',')})`; hsl.value=`hsl(${h},${s}%,${l}%)`;
+  sw.style.background=colorHex; sw.textContent=colorHex;
+}
+p.oninput=()=>updateUI(p.value);
+hex.oninput=()=>{const v=hex.value.trim(); const r=hexToRgb(v); if(r){p.value=rgbToHex(r); updateUI(p.value);}}
+rgb.oninput=()=>{const m=rgb.value.match(/rgb\((\d+),(\d+),(\d+)\)/); if(m){const r=[clamp(+m[1]),clamp(+m[2]),clamp(+m[3])]; p.value=rgbToHex(r); updateUI(p.value);}}
+hsl.oninput=()=>{const m=hsl.value.match(/hsl\((\d+),(\d+)%?,(\d+)%?\)/); if(m){const h=[+m[1],+m[2],+m[3]]; const r=hslToRgb(h); p.value=rgbToHex(r); updateUI(p.value);}}
+updateUI(p.value);
+</script>
+</body>
+</html>
